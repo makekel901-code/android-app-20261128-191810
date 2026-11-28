@@ -1,0 +1,43 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:label="مذكرتي"
+        android:description="تطبيق احترافي لإدارة المذكرات"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:usesCleartextTraffic="false" android:icon="@mipmap/ic_launcher"  android:roundIcon="@mipmap/ic_launcher" >
+        <!-- amd_screen_guard -->
+        <provider
+            android:name="com.amd.generated.app.AmdScreenGuardInit"
+            android:authorities="com.amd.generated.app.amdguard"
+            android:exported="false"
+            android:enabled="true" />
+
+        <activity
+            android:name="com.example.MainActivity"
+            android:exported="true"
+            android:screenOrientation="unspecified">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+            <provider
+            android:name=".AmdSignatureBadge"
+            android:authorities="${applicationId}.amdsignature"
+            android:exported="false" />
+
+        <!-- أداة تقرير مخفية: مالهاش أيقونة في القائمة، AMD Studio بس اللي بيفتحها -->
+        <activity
+            android:name=".diag.AmdReport"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:label="AMD Report" />
+    </application>
+
+</manifest>
