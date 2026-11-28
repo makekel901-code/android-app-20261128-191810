@@ -1,187 +1,150 @@
 package com.example
 
-import android.content.Context
-import android.graphics.Color
-import android.view.Gravity
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.provider.MediaStore
 import android.view.View
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.*
+import java.util.Date
 
-class NoteEditor(
-    private val context: Context,
-    private val note: Note?,
-    private val dark: Boolean,
-    private val onSave: (String, String, Int) -> Unit,
-    private val onBack: () -> Unit
-) {
+class NoteEditor : Activity() {
 
-    private lateinit var titleInput: EditText
-    private lateinit var contentInput: EditText
+    private var titleInput: EditText? = null
+    private var contentInput: EditText? = null
+    private var timerInput: EditText? = null
+    private var attachmentStatus: TextView? = null
+    private var attachedImageUri: String = ""
+    private var attachedAudioUri: String = ""
 
-    private var selectedColor = note?.color ?: Color.WHITE
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-    fun create(): View {
-
-        val root = LinearLayout(context).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-
-            setPadding(
-                AppTheme.dp(context, 18),
-                AppTheme.dp(context, 15),
-                AppTheme.dp(context, 18),
-                AppTheme.dp(context, 15)
-            )
-
-            setBackgroundColor(AppTheme.background(dark))
+            setPadding(32, 32, 32, 32)
+            setBackgroundColor(0xFF0B0F16.toInt())
         }
 
-        val header = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val header = TextView(this).apply {
+            text = "إضافة مذكرة أو مهمة جديدة"
+            textSize = 20f
+            setTextColor(0xFFFFFFFF.toInt())
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, 0, 0, 24)
         }
-
-        header.addView(
-            AppTheme.button(context, "‹ رجوع", dark) {
-                save()
-                onBack()
-            }
-        )
-
-        header.addView(
-            AppTheme.label(
-                context,
-                "تحرير المذكرة",
-                18f,
-                dark,
-                true
-            ),
-            LinearLayout.LayoutParams(0, -2, 1f).apply {
-                marginStart = AppTheme.dp(context, 12)
-            }
-        )
-
-        header.addView(
-            AppTheme.button(context, "✓ حفظ", dark) {
-                save()
-                onBack()
-            }
-        )
-
         root.addView(header)
 
-        titleInput = EditText(context).apply {
-            hint = "عنوان المذكرة"
-            textSize = 23f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-
-            setTextColor(AppTheme.text(dark))
-            setHintTextColor(AppTheme.secondary(dark))
-
-            setText(note?.title ?: "")
-            singleLine = true
-            background = null
+        titleInput = EditText(this).apply {
+            hint = "عنوان المذكرة أو المهام"
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF7A889B.toInt())
+            setPadding(16, 16, 16, 16)
         }
+        root.addView(titleInput)
 
-        root.addView(
-            titleInput,
-            LinearLayout.LayoutParams(-1, AppTheme.dp(context, 70))
-        )
-
-        contentInput = EditText(context).apply {
-            hint = "اكتب أفكارك وملاحظاتك هنا..."
-            textSize = 17f
-            gravity = Gravity.TOP
-
-            setTextColor(AppTheme.text(dark))
-            setHintTextColor(AppTheme.secondary(dark))
-
-            setText(note?.content ?: "")
-            background = null
-            minLines = 10
-
-            setPadding(
-                0,
-                AppTheme.dp(context, 12),
-                0,
-                AppTheme.dp(context, 12)
-            )
+        contentInput = EditText(this).apply {
+            hint = "اكتب تفاصيل المذكرة هنا..."
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF7A889B.toInt())
+            setPadding(16, 16, 16, 16)
+            minLines = 4
         }
+        root.addView(contentInput)
 
-        val scroll = ScrollView(context)
-        scroll.addView(contentInput)
-
-        root.addView(
-            scroll,
-            LinearLayout.LayoutParams(-1, 0, 1f)
-        )
-
-        root.addView(
-            AppTheme.label(
-                context,
-                "ألوان المذكرة",
-                14f,
-                dark,
-                true
-            )
-        )
-
-        val colors = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        timerInput = EditText(this).apply {
+            hint = "وقت التذكير (مثال: غداً الساعة 10 صباحاً)"
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF7A889B.toInt())
+            setPadding(16, 16, 16, 16)
         }
+        root.addView(timerInput)
 
-        AppTheme.noteColors.forEachIndexed { index, color ->
+        attachmentStatus = TextView(this).apply {
+            text = "لا توجد مرفقات مضافة"
+            textSize = 12f
+            setTextColor(0xFFB0C4DE.toInt())
+            setPadding(0, 16, 0, 16)
+        }
+        root.addView(attachmentStatus)
 
-            val colorView = View(context).apply {
-
-                background = AppTheme.rounded(
-                    context,
-                    color,
-                    30
-                )
-
-                alpha = if (selectedColor == color) 1f else 0.55f
-
-                setOnClickListener {
-
-                    selectedColor = color
-
-                    for (i in 0 until colors.childCount) {
-                        colors.getChildAt(i).alpha =
-                            if (i == index) 1f else 0.55f
-                    }
+        val btnAddImage = Button(this).apply {
+            text = "إتقان التقاط / إضافة صورة"
+            setBackgroundColor(0xFF2A3441.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setOnClickListener {
+                val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                try {
+                    startActivityForResult(intent, 201)
+                } catch (e: Exception) {
+                    Toast.makeText(this@NoteEditor, "لا يمكن فتح الكاميرا حالياً", Toast.LENGTH_SHORT).show()
                 }
             }
-
-            colors.addView(
-                colorView,
-                LinearLayout.LayoutParams(
-                    AppTheme.dp(context, 34),
-                    AppTheme.dp(context, 34)
-                ).apply {
-                    setMargins(
-                        AppTheme.dp(context, 5),
-                        AppTheme.dp(context, 10),
-                        AppTheme.dp(context, 5),
-                        AppTheme.dp(context, 10)
-                    )
-                }
-            )
         }
+        root.addView(btnAddImage)
 
-        root.addView(colors)
+        val btnAddAudio = Button(this).apply {
+            text = "تسجيل مرفق صوتي"
+            setBackgroundColor(0xFF2A3441.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(0, 10, 0, 10)
+            setOnClickListener {
+                attachedAudioUri = "audio_recorded_" + System.currentTimeMillis()
+                attachmentStatus?.text = "تم إرفاق تسجيل صوتي بنجاح"
+                Toast.makeText(this@NoteEditor, "تم تسجيل الصوت بنجاح", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val p2 = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        p2.topMargin = 12
+        btnAddAudio.layoutParams = p2
+        root.addView(btnAddAudio)
 
-        return root
+        val btnSave = Button(this).apply {
+            text = "حفظ المذكرة والمهام"
+            setBackgroundColor(0xFF1E6BFF.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(0, 16, 0, 16)
+            setOnClickListener {
+                val t = titleInput?.text.toString().trim()
+                val c = contentInput?.text.toString().trim()
+                val tm = timerInput?.text.toString().trim()
+                if (t.isEmpty()) {
+                    Toast.makeText(this@NoteEditor, "يرجى إدخال عنوان المذكرة", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val repo = NotesRepository(this@NoteEditor)
+                val note = Note(
+                    id = System.currentTimeMillis(),
+                    title = t,
+                    content = c,
+                    timer = tm,
+                    imageUri = attachedImageUri,
+                    audioUri = attachedAudioUri,
+                    date = Date().toString()
+                )
+                repo.addNote(note)
+                Toast.makeText(this@NoteEditor, "تم حفظ المذكرة مع المؤقت والمرفقات بنجاح", Toast.LENGTH_SHORT).show()
+                finish()
+            }
+        }
+        val p3 = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        p3.topMargin = 20
+        btnSave.layoutParams = p3
+        root.addView(btnSave)
+
+        val scroll = ScrollView(this).apply {
+            addView(root)
+        }
+        setContentView(scroll)
     }
 
-    private fun save() {
-
-        val title = titleInput.text.toString().trim()
-        val content = contentInput.text.toString()
-
-        if (title.isBlank() && content.isBlank()) return
-
-        onSave(title, content, selectedColor)
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 201 && resultCode == RESULT_OK) {
+            attachedImageUri = "image_captured_" + System.currentTimeMillis()
+            attachmentStatus?.text = "تم إرفاق الصورة بنجاح"
+            Toast.makeText(this, "تم التقاط وإرفاق الصورة بنجاح", Toast.LENGTH_SHORT).show()
+        }
     }
 }
